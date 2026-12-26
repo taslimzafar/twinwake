@@ -32,7 +32,15 @@ Match the shortest route without hints for a perfect finish. Consecutive moves t
 
 Open the [game](https://taslimzafar.github.io/twinwake/) once online and let the assets finish caching. Use Install or Add to Home Screen in a supporting browser. Save data stays in local browser storage. The public leaderboard needs an internet connection.
 
-The XP button opens the logbook. Daily submissions are optional and require a GitHub account. Submitting creates a public issue containing the day and moves under your GitHub username. The client replays routes from the 100 most recent issues and ranks the shortest valid entries per account. This is a casual leaderboard with public solutions and GitHub API rate limits.
+The XP button opens the logbook. Daily wins sync automatically to the [global board](https://twinwake-ranks.springycycle8.chatgpt.site/daily). No login is needed. The app sends a random browser ID, UTC puzzle day and moves. The Worker replays the solution and stores only the player ID, day and shortest move count in D1. The top 20 show an abbreviated alias and score. Equal scores share a rank. Clearing browser storage creates a new player. This is a casual competition and cannot prevent multiple identities or automated play.
+
+Switch off Automatic ranking in Settings to keep new results local and clear queued submissions. Offline runs retry on reconnection or reopening through the following UTC day. Scores older than yesterday are removed on the next accepted write.
+
+### Performance and ranking tests
+
+Run `node test.cjs` for all hint tables or `node test.cjs --live` to also check replay rejection and duplicate handling on the isolated /check board. The worker in `routes.js` computes shortest remaining distances and hints once per puzzle. Movement uses transform animations and updates dynamic tiles only.
+
+The API is deployed separately from Pages. Source and migration live in backend/. To package, copy engine.js, levels.js and backend/ into a Sites Worker project with a DB binding for D1 and a drizzle directory. Run `node backend/build.mjs` in that project and publish the resulting dist directory. Keep server and client puzzle data in sync.
 
 ## Development
 

@@ -36,7 +36,7 @@ nav span{font-size:14px;font-variant-numeric:tabular-nums}
 .sun{--c:var(--a)}.moon{--c:var(--b)}
 .goal:after{content:'';position:absolute;width:62%;height:62%;border:2px dashed var(--c);border-radius:30%;box-shadow:0 0 14px color-mix(in srgb,var(--c) 25%,transparent) inset}
 .moon.goal:after,.piece.moon{border-radius:50%}
-.piece{z-index:2;pointer-events:none;background:var(--c);transform:scale(.87);box-shadow:inset 0 4px 2px #ffffff80,inset 0 -6px 4px #08142b30,0 4px 24px color-mix(in srgb,var(--c) 45%,transparent);transition:left .19s cubic-bezier(.18,.86,.44,1.18),top .19s cubic-bezier(.18,.86,.44,1.18);color:#11243f;font-weight:800}
+.piece{z-index:2;pointer-events:none;background:var(--c);transform:scale(.87);box-shadow:inset 0 4px 2px #ffffff80,inset 0 -6px 4px #08142b30,0 4px 24px color-mix(in srgb,var(--c) 45%,transparent);top:.8%;left:.8%;will-change:transform;transition:transform .19s cubic-bezier(.18,.86,.44,1.18);color:#11243f;font-weight:800}
 .piece:empty:before{content:'';width:9%;height:21%;border-radius:20px;background:currentColor;box-shadow:1.45em 0;transform:translateX(-.72em);font-size:min(2vw,20px);animation:blink 5s infinite}
 .goal{color:var(--c)}.cell:not(.goal){color:#ffd379}
 #tip{font-size:14px;min-height:42px;margin:17px auto 8px;color:var(--ink)}
@@ -50,3 +50,5 @@ dialog button{margin:8px 0;width:100%}dialog h2{font:italic bold 36px Georgia;ma
 @media(max-width:760px){header{height:68px}.brand{font-size:11px;letter-spacing:2px}.brand svg{width:32px}header button{padding:0 11px}main{min-height:calc(100svh - 68px);padding:4px 0 16px}#play{display:none;width:min(100%,max(280px,100svh - 290px))}.active #menu{display:none}.active #play{display:block}#menu{text-align:center}h1{font-size:min(17vw,68px)}.piece:empty:before{font-size:4vw}#menu button{min-height:51px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 
+
+#rank .row{padding:10px 0;border-bottom:1px solid var(--edge)}#rank strong{flex:none}

@@ -18,7 +18,7 @@ const icon=n=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" strok
 const btn=(label,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+label+'</button>'
 function save(){
  try{localStorage.twinwake=JSON.stringify(P)}catch{}
- xp.innerHTML='✦ &nbsp;'+P.xp+' XP'
+ if(xp.dataset.value!==String(P.xp)){xp.dataset.value=P.xp;xp.innerHTML='✦ &nbsp;'+P.xp+' XP'}
 }
 function look(){body.classList.toggle('day',!!P.light);body.classList.toggle('rose',!!P.rose);sea();mix();save()}
 function show(title,html){panel.innerHTML='<h2>'+title+'</h2>'+html+btn('Close','closePanel()');if(!panel.open)panel.showModal();panel.scrollTop=0}
@@ -37,7 +37,19 @@ function home(){
  panel.close();body.classList.remove('active');deadline=0
  start('Classic',undefined,true)
 }
-function start(m,n,preview=false){
+let guide,worker
+function shift(i){return 'translate3d('+i%5*20/18.4*100+'%,'+Math.floor(i/5)*20/18.4*100+'%,0) scale(.87)'}
+function prepare(board,id){
+ if(location.protocol==='file:'||!window.Worker)return Promise.resolve({puzzle:board||generate(Date.now()>>>0,P.skill)})
+ worker?.terminate()
+ return new Promise(resolve=>{
+ worker=new Worker('routes.js?v=3')
+ worker.onmessage=e=>resolve(e.data)
+ worker.onerror=()=>resolve({puzzle:board||generate(Date.now()>>>0,P.skill)})
+ worker.postMessage({id,board,skill:P.skill})
+ })
+}
+async function start(m,n,preview=false){
  gameId++;panel.close();mode=m;locked=false;combo=peak=help=0;started=Date.now()
  if(!preview)body.classList.add('active')
  let resume=m==='Classic'&&!n?P.resume:null
@@ -45,15 +57,23 @@ function start(m,n,preview=false){
  if(m!=='Time Attack')deadline=0
  if(m==='Daily')b=daily(dateKey)
  if(m==='Classic')b=levels[level-1]
- if(m==='Endless'){level=n||1;b=generate(Date.now()>>>0,P.skill)}
+ guide=null
+ let request=gameId
+ if(m==='Endless'){
+ level=n||1;locked=true;tip.textContent='Finding a new route…'
+ const result=await prepare(null,request)
+ if(gameId!==request)return
+ b=result.puzzle;guide=result.table||routes(b);locked=false
+ }
  if(m==='Time Attack'){
  if(!n){score=0;deadline=Date.now()+120000}
  b=levels[Math.floor(Math.random()*8)+Math.min(100,score*3)]
  }
+ if(m!=='Endless')prepare(b,request).then(result=>{if(request===gameId)guide=result.table||routes(b)})
  path=resume?.path||'';help=resume?.help||0;s=replay(b,path)
  board.innerHTML='<div class="cell"></div>'.repeat(25)+'<div class="piece sun"></div><div class="piece moon"></div>'
  controls.innerHTML=btn(icon('undo')+'Undo','undo()')+btn(icon('restart')+'Reset','resetBoard()')+btn(icon('hint')+'Hint','hint()')
- menuView();draw()
+ menuView();draw(true)
  if(!preview){
  board.animate([{opacity:.65,scale:'.96'},{opacity:1,scale:'1'}],260)
  if(b.pull!=null)tip.textContent='⇈ Gravity pads pull both spirits. Direction flips each turn.'
@@ -64,31 +84,34 @@ function start(m,n,preview=false){
 }
 function replay(board,p){return [...p].reduce((a,d)=>step(board,a,+d),board.start)}
 function place(e,i){e.style.left=(i%5*20+.8)+'%';e.style.top=(Math.floor(i/5)*20+.8)+'%'}
-function draw(){
- info.innerHTML=btn(icon('grid')+title(),'mapView()')+'<span id="counter">'+(deadline?clockText():path.length+' moves &nbsp; · &nbsp; Par '+b.par)+'</span>'
+function draw(fresh=false){
+ if(fresh)info.innerHTML=btn(icon('grid')+title(),'mapView()')+'<span id="counter">'+(deadline?clockText():path.length+' moves &nbsp; · &nbsp; Par '+b.par)+'</span>'
+ if(!fresh&&!deadline)$('counter').textContent=path.length+' moves · Par '+b.par
  let cells=board.children
  for(let i=0;i<25;i++){
  let e=cells[i],j=b.end.indexOf(i),l=b.l.indexOf(i)
- place(e,i);e.className='cell '+(b.w.includes(i)?'wall':j>=0?'goal '+(j?'moon':'sun'):'')
+ if(!fresh&&l<0&&i!==b.gate&&i!==b.pull)continue
+ if(fresh)place(e,i);e.className='cell '+(b.w.includes(i)?'wall':j>=0?'goal '+(j?'moon':'sun'):'')
  e.textContent=j>=0?(j?'○':'▫'):l>=0&&!(s[2]>>l&1)?'✦':b.p.includes(i)?'◎':b.gate===i?(s[3]?'┊':'▥'):i===b.pull?(s[3]?'⇊':'⇈'):arrows[b.wind[i]]||''
  }
- for(let k=0;k<2;k++){place(cells[25+k],s[k]);cells[25+k].textContent=['','✦','♡'][P.face]}
+ for(let k=0;k<2;k++){const el=cells[25+k];el.style.transform=shift(s[k]);let face=['','✦','♡'][P.face];if(el.textContent!==face)el.textContent=face}
  controls.firstChild.disabled=!path
  tip.textContent=combo>=3?'Flow ×'+combo+' · '+(combo-2)+' bonus XP':b.l.length&&s[2]!==2**b.l.length-1?'Gather every ✦, then match both outlines.':path.length?'Match both outlines. Walls let one spirit wait.':'Swipe or use arrows. Square follows, circle mirrors.'
- if(!locked&&mode==='Classic'&&body.classList.contains('active')&&!won(b,s)){P.resume={level,path,help};save();menuView()}
+ if(!locked&&mode==='Classic'&&body.classList.contains('active')&&!won(b,s)){let refresh=P.resume?.level!==level;P.resume={level,path,help};save();if(refresh)menuView()}
 }
 function move(d){
- if(locked||panel.open||d<0)return
+ if(locked||panel.open||d<0||deadline&&Date.now()>=deadline)return
  body.classList.add('active')
  let trail=[],n=step(b,s,d,trail)
  if(n===s){ping(118);board.animate([{translate:'0'},{translate:'4px'},{translate:'-4px'},{translate:'0'}],140);return}
- let route=solve(b,n)
- combo=route!=null&&route.length<(solve(b,s)?.length??Infinity)?combo+1:0;peak=Math.max(combo,peak)
+ let dist=x=>guide?(guide[stateId(x)]?(guide[stateId(x)]>>2)-1:null):solve(b,x)?.length??null
+ let route=dist(n)
+ combo=route!=null&&route<(dist(s)??Infinity)?combo+1:0;peak=Math.max(combo,peak)
  let old=s;s=n;path+=d;draw()
  if(trail.length>1){
  for(let k=0;k<2;k++){
  let el=board.children[25+k]
- el.animate([old,...trail].map(pair=>({left:(pair[k]%5*20+.8)+'%',top:(Math.floor(pair[k]/5)*20+.8)+'%'})),{duration:trail.length*115,easing:'ease-out'})
+ el.animate([old,...trail].map(pair=>({transform:shift(pair[k])})),{duration:trail.length*115,easing:'ease-out'})
  }
  trail.slice(1).forEach((pair,i)=>{ping(580+i*90,.21,.12*(i+1));setTimeout(()=>{if(s===n)burst(board.children[pair[0]],7)},115*(i+1))})
  }
@@ -102,7 +125,7 @@ function undo(){if(locked||!path)return;path=path.slice(0,-1);s=replay(b,path);c
 function resetBoard(){if(locked)return;path='';s=b.start;combo=peak=0;draw()}
 function hint(){
  if(locked)return
- let p=solve(b,s);help++;draw()
+ let code=guide?.[stateId(s)],p=guide?(code?{0:code&3,length:(code>>2)-1}:null):solve(b,s);help++;draw()
  tip.textContent=p?'Next swipe  '+arrows[p[0]]+'   ·   '+p.length+' moves to escape':'Undo to return to a solvable position.'
 }
 let down
@@ -133,6 +156,7 @@ setInterval(()=>{
  }
 },200)
 function finish(){
+ if(mode==='Daily')rankWin()
  locked=true;let id=gameId,perfect=path.length===b.par&&!help,bonus=0,secs=Math.round((Date.now()-started)/1000)
  if(mode==='Classic'){P.best[level]=Math.min(P.best[level]||Infinity,path.length);P.resume=null}
  if(mode==='Daily'&&P.day!==dateKey){P.streak=P.day===dateKey-1?P.streak+1:1;P.day=dateKey;bonus=5*Math.min(P.streak,7)}
@@ -146,9 +170,9 @@ function finish(){
  setTimeout(()=>{
  if(id!==gameId)return
  show(perfect?'Perfect tide':'Escaped','<strong id="gain">+0 XP</strong><p>'+path.length+' moves · Par '+b.par+' · '+secs+'s<br>'+badge+'</p>'+
- (mode==='Daily'?'<small>Opens a public GitHub issue with your moves. Submit there to enter.</small>'+btn('Submit to global board','submitDaily()','primary'):mode==='Classic'&&level===120?btn('Level map','mapView()','primary'):btn('Next puzzle','start(mode,level+1)','primary'))+
+ (mode==='Daily'?'<p id="sync"></p>'+btn('Daily rankings','globalBoard()','primary'):mode==='Classic'&&level===120?btn('Level map','mapView()','primary'):btn('Next puzzle','start(mode,level+1)','primary'))+
  btn('Share result','shareResult()')+btn('Home','home()'))
- let i=0,t=setInterval(()=>{if(!$('gain')||++i>=20)clearInterval(t);if($('gain'))$('gain').textContent='+'+Math.ceil(i*gain/20)+' XP'},25)
+ syncLabel();let i=0,t=setInterval(()=>{if(!$('gain')||++i>=20)clearInterval(t);if($('gain'))$('gain').textContent='+'+Math.ceil(i*gain/20)+' XP'},25)
  },380)
 }
 function mapView(page=Math.floor((next()-1)/20)){
@@ -158,7 +182,7 @@ function mapView(page=Math.floor((next()-1)/20)){
 }
 function toggle(k){P[k]=!P[k];look();options()}
 function options(){
- show('Settings',['music','sound','buzz','light','rose'].map((k,i)=>k==='rose'&&P.xp<60?'<small>Amber theme unlocks at 60 XP</small>':btn(['Music','Sound effects','Vibration','Light mode','Amber theme'][i]+' · '+(P[k]?'On':'Off'),"toggle('"+k+"')")).join('')+
+ show('Settings',btn('Automatic ranking · '+(P.private?'Off':'On'),'privacy()')+'<small>Daily wins send a random player ID and moves. Only an alias and score appear publicly.</small>'+['music','sound','buzz','light','rose'].map((k,i)=>k==='rose'&&P.xp<60?'<small>Amber theme unlocks at 60 XP</small>':btn(['Music','Sound effects','Vibration','Light mode','Amber theme'][i]+' · '+(P[k]?'On':'Off'),"toggle('"+k+"')")).join('')+
  (P.xp>=20?btn('Spirit · '+['Eyes','Star','Heart'][P.face],'P.face=(P.face+1)%(P.xp>=100?3:2);save();draw();options()'):'<small>Star spirits unlock at 20 XP</small>')+btn('How to play','rules()'))
 }
 function stats(){
@@ -169,23 +193,6 @@ async function shareResult(){
  let text='Twinwake · '+title()+' · '+path.length+' moves / par '+b.par+'\nhttps://taslimzafar.github.io/twinwake/'
  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('gain').textContent='Result copied'}}catch(e){if(e.name!=='AbortError')prompt('Copy result',text)}
 }
-function submitDaily(){
- let title='Twinwake '+dateKey+' '+path
- window.open('https://github.com/taslimzafar/twinwake/issues/new?title='+encodeURIComponent(title)+'&body=Public%20daily%20solution.%20Keep%20the%20title%20unchanged.','_blank','noopener')
-}
-async function globalBoard(){
- show('Daily ranks','<div id="rank">Checking public solutions…</div><p>Finish Daily and post your route as a public GitHub issue to enter. Fewest moves wins.</p>')
- try{
- let res=await fetch('https://api.github.com/repos/taslimzafar/twinwake/issues?state=all&per_page=100')
- if(!res.ok)throw Error()
- let rows=new Map(),d=today(),puzzle=daily(d)
- for(let x of await res.json()){
- let m=x.title.match(/^Twinwake (\d+) ([0123]{1,160})$/)
- if(m&&+m[1]===d&&won(puzzle,replay(puzzle,m[2])))rows.set(x.user.login,Math.min(m[2].length,rows.get(x.user.login)||Infinity))
- }
- if($('rank'))$('rank').innerText=[...rows].sort((a,b)=>a[1]-b[1]).slice(0,10).map(([name,v],i)=>(i+1)+'. '+name+' · '+v).join('\n')||'No entries today'
- }catch{if($('rank'))$('rank').textContent='Leaderboard unavailable. Try again online.'}
-}
 gear.innerHTML=icon('gear')
-look();home()
+look();home();sync()
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js')
