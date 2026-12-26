@@ -9,6 +9,20 @@
   <a href="https://taslimzafar.github.io/twinwake/">Open in your browser</a> &nbsp; · &nbsp; <a href="#how-to-play">How to play</a> &nbsp; · &nbsp; <a href="#play-offline">Play offline</a>
 </p>
 
+## From the first swipe to gravity shifts
+
+<p align="center">
+  <a href="https://taslimzafar.github.io/twinwake/"><img src="docs/first-tide.gif" width="32%" alt="Level 1 animation. Two swipes up and one right bring both spirits home."></a>
+  <a href="docs/level46.jpg"><img src="docs/level46.jpg" width="32%" alt="Level 46 with linked portals, a light and a timed gate"></a>
+  <a href="docs/level89.jpg"><img src="docs/level89.jpg" width="32%" alt="Level 89 with gravity pads, currents and two lights"></a>
+</p>
+
+**01 · Mirror motion** &nbsp; Two swipes up, one right. Watch the spirits land together.
+
+**46 · Tide gates** &nbsp; Time the gate and use the paired portals to reach the light.
+
+**89 · Gravity shifts** &nbsp; Step onto a gravity pad to pull both spirits in the same direction. The pull reverses each turn.
+
 ## How to play
 
 Swipe up and the **mint square** moves up while the **coral circle** moves down. Guide both into their matching outlines on the same turn. When lights ✦ appear, collect them with either spirit first.
