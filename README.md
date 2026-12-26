@@ -32,6 +32,7 @@ Swipe up and the **mint square** moves up while the **coral circle** moves down.
 | Action | Touch or mouse | Keyboard |
 | --- | --- | --- |
 | Move both spirits | Swipe or drag | Arrow keys or WASD |
+| Mute or restore audio | Speaker beside Settings | M |
 | Undo a move | Undo | Z |
 | Find the next move | Hint | H |
 | Start over | Reset | R |

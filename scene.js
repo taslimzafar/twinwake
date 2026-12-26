@@ -39,25 +39,30 @@ function burst(el,n=15){
  p.animate([{},{transform:'translate('+Math.sin(t)*d+'px,'+Math.cos(t)*d+'px)',opacity:0}],550+i*7).onfinish=()=>p.remove()
  }
 }
-let ctx,loop,vol
+let ctx,loop,vol,master
 function audioStart(){
  if(!window.AudioContext)return
  if(!ctx){
  ctx=new AudioContext()
+ master=ctx.createGain()
+ master.gain.value=P.muted?0:1
+ master.connect(ctx.destination)
  if(typeof track!=='undefined'){
  let raw=atob(track),buf=ctx.createBuffer(1,raw.length,12000),a=buf.getChannelData(0)
  for(let i=0;i<a.length;i++){let v=(raw.charCodeAt(i)<<24>>24)/126;a[i]=v*Math.abs(v)*Math.min(1,i/5000,(a.length-i)/5000)}
- loop=ctx.createBufferSource();loop.buffer=buf;loop.loop=true;vol=ctx.createGain();loop.connect(vol).connect(ctx.destination);loop.start()
+ loop=ctx.createBufferSource();loop.buffer=buf;loop.loop=true;vol=ctx.createGain();loop.connect(vol).connect(master);loop.start()
  }}
  ctx.resume();mix()
 }
-function mix(){if(vol)vol.gain.setTargetAtTime(P.music&&!document.hidden?.28:0,ctx.currentTime,.2)}
+function mix(){
+ if(master)master.gain.setTargetAtTime(P.muted||document.hidden?0:1,ctx.currentTime,.006)
+ if(vol)vol.gain.setTargetAtTime(P.music&&!document.hidden?.28:0,ctx.currentTime,.2)}
 document.addEventListener('visibilitychange',mix)
 function ping(f=400,len=.15,delay=0){
- if(!ctx||!P.sound)return
+ if(!ctx||!P.sound||P.muted)return
  let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay
  o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.92,t+len)
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.095,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len)
- o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len)
+ o.connect(g).connect(master);o.start(t);o.stop(t+len)
 }
 

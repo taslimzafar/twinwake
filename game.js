@@ -6,6 +6,8 @@ const today=()=>Math.floor(Date.now()/86400000),num=n=>String(n).padStart(2,'0')
 const next=()=>Math.min(120,Object.keys(P.best).length+1)
 const daily=d=>levels[24+(d*37%96)]
 const icons={
+speaker:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
+silent:'M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5',
 gear:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0M18 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
 play:'M7 4l12 8-12 8z',calendar:'M4 6h16v15H4zM8 3v5m8-5v5M4 11h16m-11 5h1m4 0h1',
 endless:'M12 12C3-2-3 22 7 16C12 14 15 4 20 9C25 15 18 22 12 12Z',
@@ -20,7 +22,22 @@ function save(){
  try{localStorage.twinwake=JSON.stringify(P)}catch{}
  if(xp.dataset.value!==String(P.xp)){xp.dataset.value=P.xp;xp.innerHTML='✦ &nbsp;'+P.xp+' XP'}
 }
-function look(){body.classList.toggle('day',!!P.light);body.classList.toggle('rose',!!P.rose);sea();mix();save()}
+function updateAudioButton(){
+ const muted=P.muted||(!P.music&&!P.sound)
+ const button=$('audioToggle')
+ const label=muted?'Unmute audio':'Mute audio'
+ button.setAttribute('aria-label',label)
+ button.title=label+' (M)'
+ button.classList.toggle('silent',muted)
+ button.innerHTML=icon(muted?'silent':'speaker')
+}
+function toggleAudio(){
+ if(!P.music&&!P.sound){P.music=P.sound=true;P.muted=false}
+ else P.muted=!P.muted
+ audioStart();mix();updateAudioButton();save()
+ if(!P.muted)ping(560,.12)
+}
+function look(){updateAudioButton();body.classList.toggle('day',!!P.light);body.classList.toggle('rose',!!P.rose);sea();mix();save()}
 function show(title,html){panel.innerHTML='<h2>'+title+'</h2>'+html+btn('Close','closePanel()');if(!panel.open)panel.showModal();panel.scrollTop=0}
 function closePanel(){panel.close();if(locked)home()}
 panel.oncancel=e=>{e.preventDefault();closePanel()}
@@ -142,9 +159,10 @@ document.onkeydown=e=>{
  audioStart()
  let k=e.key.toLowerCase(),d=['arrowup','arrowright','arrowdown','arrowleft','w','d','s','a'].indexOf(k)
  if(d>=0){e.preventDefault();move(d%4)}
+ if(k==='m'&&!e.repeat)toggleAudio()
  if(k==='z')undo();if(k==='h')hint();if(k==='r')resetBoard();if(k==='escape')home()
 }
-document.addEventListener('pointerdown',e=>{audioStart();if(e.target.closest('button'))ping(520,.09);else if(e.target===body||e.target.tagName==='MAIN')burst(e.target,5)})
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#audioToggle'))return;audioStart();if(e.target.closest('button'))ping(520,.09);else if(e.target===body||e.target.tagName==='MAIN')burst(e.target,5)})
 function rules(){show('How to play','<p>Swipe anywhere on the board. The square moves one cell and the circle moves the opposite way. Use walls to hold one in place. Park both inside their matching outlines.</p><p>✦ Gather lights with either piece.<br>◎ Portals jump to their twin.<br>▥ Gates alternate closed and open after each move.<br>→ Currents push along their arrows.<br>⇈ Gravity pads pull both spirits one step. Their direction flips each turn.</p><small>Arrows or WASD · Z undo · R reset · H hint</small>')}
 const clockText=()=>Math.max(0,Math.ceil((deadline-Date.now())/1000))+'s left'
 setInterval(()=>{
@@ -180,9 +198,9 @@ function mapView(page=Math.floor((next()-1)/20)){
  for(let i=page*20+1;i<=page*20+20;i++)html+='<button style="animation-delay:'+((i-1)%20*18)+'ms" '+(i>next()?'disabled':'')+' class="'+(P.best[i]?'done':i===next()?'primary':'')+'" onclick="start(\'Classic\','+i+')">'+num(i)+(P.best[i]===levels[i-1].par?'✦':'')+'</button>'
  show(['First light','Crossings','Tide gates','Currents','Open water','Deep sea'][page],html+'</div><div class="row">'+btn('‹','mapView('+(page+5)%6+')')+'<span>'+(page+1)+' / 6</span>'+btn('›','mapView('+(page+1)%6+')')+'</div>'+btn('How to play','rules()'))
 }
-function toggle(k){P[k]=!P[k];look();options()}
+function toggle(k){if(P.muted&&['music','sound'].includes(k)){P.muted=false;P.music=P.sound=false}P[k]=!P[k];look();options()}
 function options(){
- show('Settings',btn('Automatic ranking · '+(P.private?'Off':'On'),'privacy()')+'<small>Daily wins send a random player ID and moves. Only an alias and score appear publicly.</small>'+['music','sound','buzz','light','rose'].map((k,i)=>k==='rose'&&P.xp<60?'<small>Amber theme unlocks at 60 XP</small>':btn(['Music','Sound effects','Vibration','Light mode','Amber theme'][i]+' · '+(P[k]?'On':'Off'),"toggle('"+k+"')")).join('')+
+ show('Settings',btn('Automatic ranking · '+(P.private?'Off':'On'),'privacy()')+'<small>Daily wins send a random player ID and moves. Only an alias and score appear publicly.</small>'+['music','sound','buzz','light','rose'].map((k,i)=>k==='rose'&&P.xp<60?'<small>Amber theme unlocks at 60 XP</small>':btn(['Music','Sound effects','Vibration','Light mode','Amber theme'][i]+' · '+(P[k]&&!(P.muted&&i<2)?'On':'Off'),"toggle('"+k+"')")).join('')+
  (P.xp>=20?btn('Spirit · '+['Eyes','Star','Heart'][P.face],'P.face=(P.face+1)%(P.xp>=100?3:2);save();draw();options()'):'<small>Star spirits unlock at 20 XP</small>')+btn('How to play','rules()'))
 }
 function stats(){

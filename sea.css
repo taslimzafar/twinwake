@@ -8,7 +8,11 @@ header{height:84px;padding:0 5vw}header div{display:flex;gap:10px}
 button{font-family:inherit;font-size:15px;font-weight:600;color:inherit;border:1px solid var(--edge);border-radius:17px;background:var(--glass);cursor:pointer;min-height:46px;padding:0 16px;justify-content:center;transition:.23s cubic-bezier(.2,1.65,.4,1)}
 button:hover{transform:translateY(-2px);border-color:var(--a)}button:active{transform:scale(.93)}button:disabled{opacity:.43;cursor:default}
 .brand{background:none;border:none;font-size:14px;letter-spacing:3px;padding:0}
-#xp{color:var(--ink);border-radius:24px;font-size:13px}#gear{width:46px;border-radius:50%}
+#xp{color:var(--ink);border-radius:24px;font-size:13px}#gear,#audioToggle{width:46px;border-radius:50%}
+#audioToggle{color:var(--a)}
+#audioToggle.silent{color:var(--b)}
+@media(max-width:410px){header div{gap:5px}#xp{padding:0 8px;white-space:nowrap}}
+@media(max-width:370px){header .brand{font-size:0;gap:0}}
 svg{flex-shrink:0}
 main{width:min(92%,1020px);margin:auto;min-height:calc(100svh - 104px);display:flex;justify-content:space-around;align-items:center;gap:6vw;padding:12px 0 32px}
 section{animation:appear .5s both}
