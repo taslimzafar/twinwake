@@ -5,7 +5,7 @@ function sea(){
  let g=c.createLinearGradient(0,0,0,h)
  ;(light?['#94d7fb','#dff9ff','#9cd8e6','#578fad']:['#070f26','#152f54','#24647b','#07192e']).forEach((k,i)=>g.addColorStop([0,.48,.73,1][i],k))
  c.fillStyle=g;c.fillRect(0,0,w,h)
- let x=w*(w<760?.81:.49),y=h*.17,R=Math.min(w*.058,h*.064)
+ let x=w*(w<=760?.49:.135),y=w<=760?84:h*.23,R=Math.min(w<=760?17:w*.046,h*.064)
  for(let i=0;i<250;i++)circle(r()*w,r()*h*.68,r()*1.3,'#fff'+(2+i%8))
  g=c.createRadialGradient(x,y,0,x,y,R*5);g.addColorStop(0,'#91fff851');g.addColorStop(1,'#76caff00');circle(x,y,R*5,g)
  circle(x,y,R,light?'#ffda93':'#c8fff5')
@@ -60,3 +60,4 @@ function ping(f=400,len=.15,delay=0){
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.095,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len)
  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+len)
 }
+
