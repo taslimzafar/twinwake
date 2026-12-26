@@ -35,7 +35,7 @@ function solve(b,start=b.start){
  return null
 }
 function generate(seed,level){
- if(level===1)return {start:[20,4,0,0],end:[12-1,13],w:[1,7,9,15+1,23],l:[],p:[],wind:{},par:3}
+ if(level===1)return {start:[20,4,0,0],end:[12-1,13],w:[1,7,12,17,23],l:[],p:[],wind:{},par:3}
  let rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  let target=Math.min(23,4+Math.floor(level/6))
  for(let tries=0;;tries++){
