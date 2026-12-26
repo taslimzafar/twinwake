@@ -54,6 +54,13 @@ function start(m,n,preview=false){
  board.innerHTML='<div class="cell"></div>'.repeat(25)+'<div class="piece sun"></div><div class="piece moon"></div>'
  controls.innerHTML=btn(icon('undo')+'Undo','undo()')+btn(icon('restart')+'Reset','resetBoard()')+btn(icon('hint')+'Hint','hint()')
  menuView();draw()
+ if(!preview){
+ board.animate([{opacity:.65,scale:'.96'},{opacity:1,scale:'1'}],260)
+ if(b.pull!=null)tip.textContent='⇈ Gravity pads pull both spirits. Direction flips each turn.'
+ else if(Object.keys(b.wind).length)tip.textContent='Arrows push spirits along a current. Collect both lights.'
+ else if(b.gate!=null)tip.textContent='▥ Gates open and close on alternate moves.'
+ else if(b.p.length)tip.textContent='◎ Step into one portal to leave through the other.'
+ }
 }
 function replay(board,p){return [...p].reduce((a,d)=>step(board,a,+d),board.start)}
 function place(e,i){e.style.left=(i%5*20+.8)+'%';e.style.top=(Math.floor(i/5)*20+.8)+'%'}
@@ -63,21 +70,28 @@ function draw(){
  for(let i=0;i<25;i++){
  let e=cells[i],j=b.end.indexOf(i),l=b.l.indexOf(i)
  place(e,i);e.className='cell '+(b.w.includes(i)?'wall':j>=0?'goal '+(j?'moon':'sun'):'')
- e.textContent=j>=0?(j?'○':'▫'):l>=0&&!(s[2]>>l&1)?'✦':b.p.includes(i)?'◎':b.gate===i?(s[3]?'┊':'▥'):arrows[b.wind[i]]||''
+ e.textContent=j>=0?(j?'○':'▫'):l>=0&&!(s[2]>>l&1)?'✦':b.p.includes(i)?'◎':b.gate===i?(s[3]?'┊':'▥'):i===b.pull?(s[3]?'⇊':'⇈'):arrows[b.wind[i]]||''
  }
  for(let k=0;k<2;k++){place(cells[25+k],s[k]);cells[25+k].textContent=['','✦','♡'][P.face]}
  controls.firstChild.disabled=!path
  tip.textContent=combo>=3?'Flow ×'+combo+' · '+(combo-2)+' bonus XP':b.l.length&&s[2]!==2**b.l.length-1?'Gather every ✦, then match both outlines.':path.length?'Match both outlines. Walls let one spirit wait.':'Swipe or use arrows. Square follows, circle mirrors.'
- if(mode==='Classic'&&body.classList.contains('active')&&!won(b,s)){P.resume={level,path,help};save()}
+ if(!locked&&mode==='Classic'&&body.classList.contains('active')&&!won(b,s)){P.resume={level,path,help};save();menuView()}
 }
 function move(d){
  if(locked||panel.open||d<0)return
  body.classList.add('active')
- let n=step(b,s,d)
+ let trail=[],n=step(b,s,d,trail)
  if(n===s){ping(118);board.animate([{translate:'0'},{translate:'4px'},{translate:'-4px'},{translate:'0'}],140);return}
  let route=solve(b,n)
  combo=route!=null&&route.length<(solve(b,s)?.length??Infinity)?combo+1:0;peak=Math.max(combo,peak)
  let old=s;s=n;path+=d;draw()
+ if(trail.length>1){
+ for(let k=0;k<2;k++){
+ let el=board.children[25+k]
+ el.animate([old,...trail].map(pair=>({left:(pair[k]%5*20+.8)+'%',top:(Math.floor(pair[k]/5)*20+.8)+'%'})),{duration:trail.length*115,easing:'ease-out'})
+ }
+ trail.slice(1).forEach((pair,i)=>{ping(580+i*90,.21,.12*(i+1));setTimeout(()=>{if(s===n)burst(board.children[pair[0]],7)},115*(i+1))})
+ }
  ping(340+combo*42,.23);if(P.buzz)navigator.vibrate?.(12)
  if(loop)loop.playbackRate.setTargetAtTime(1+Math.min(combo,10)*.006,ctx.currentTime,.5)
  if(old[2]!==n[2]){burst(board.children[25]);ping(880,.45,.09)}
@@ -108,7 +122,7 @@ document.onkeydown=e=>{
  if(k==='z')undo();if(k==='h')hint();if(k==='r')resetBoard();if(k==='escape')home()
 }
 document.addEventListener('pointerdown',e=>{audioStart();if(e.target.closest('button'))ping(520,.09);else if(e.target===body||e.target.tagName==='MAIN')burst(e.target,5)})
-function rules(){show('How to play','<p>Swipe anywhere on the board. The square moves one cell and the circle moves the opposite way. Use walls to hold one in place. Park both inside their matching outlines.</p><p>✦ Gather lights with either piece.<br>◎ Portals jump to their twin.<br>▥ Gates alternate closed and open after each move.<br>→ Currents push along their arrows.</p><small>Arrows or WASD · Z undo · R reset · H hint</small>')}
+function rules(){show('How to play','<p>Swipe anywhere on the board. The square moves one cell and the circle moves the opposite way. Use walls to hold one in place. Park both inside their matching outlines.</p><p>✦ Gather lights with either piece.<br>◎ Portals jump to their twin.<br>▥ Gates alternate closed and open after each move.<br>→ Currents push along their arrows.<br>⇈ Gravity pads pull both spirits one step. Their direction flips each turn.</p><small>Arrows or WASD · Z undo · R reset · H hint</small>')}
 const clockText=()=>Math.max(0,Math.ceil((deadline-Date.now())/1000))+'s left'
 setInterval(()=>{
  if(!deadline)return
@@ -122,7 +136,7 @@ function finish(){
  locked=true;let id=gameId,perfect=path.length===b.par&&!help,bonus=0,secs=Math.round((Date.now()-started)/1000)
  if(mode==='Classic'){P.best[level]=Math.min(P.best[level]||Infinity,path.length);P.resume=null}
  if(mode==='Daily'&&P.day!==dateKey){P.streak=P.day===dateKey-1?P.streak+1:1;P.day=dateKey;bonus=5*Math.min(P.streak,7)}
- if(mode==='Endless')P.skill=Math.min(120,Math.max(2,P.skill+(help||secs>150?-4:perfect||secs<60?5:2)))
+ if(mode==='Endless')P.skill=Math.min(78,Math.max(2,P.skill+(help||secs>150?-4:perfect||secs<60?5:2)))
  let gain=10+(perfect?10:0)+Math.max(0,peak-2)+bonus
  P.xp+=gain;P.wins++;if(perfect)P.perfect++
  P.runs.push({name:title(),moves:path.length,par:b.par,secs});P.runs.sort((a,b)=>b.par-b.moves-(a.par-a.moves)||b.par-a.par||a.secs-b.secs);P.runs=P.runs.slice(0,10);save()
@@ -132,7 +146,7 @@ function finish(){
  setTimeout(()=>{
  if(id!==gameId)return
  show(perfect?'Perfect tide':'Escaped','<strong id="gain">+0 XP</strong><p>'+path.length+' moves · Par '+b.par+' · '+secs+'s<br>'+badge+'</p>'+
- (mode==='Daily'?btn('Submit to global board','submitDaily()','primary'):mode==='Classic'&&level===120?btn('Level map','mapView()','primary'):btn('Next puzzle','start(mode,level+1)','primary'))+
+ (mode==='Daily'?'<small>Opens a public GitHub issue with your moves. Submit there to enter.</small>'+btn('Submit to global board','submitDaily()','primary'):mode==='Classic'&&level===120?btn('Level map','mapView()','primary'):btn('Next puzzle','start(mode,level+1)','primary'))+
  btn('Share result','shareResult()')+btn('Home','home()'))
  let i=0,t=setInterval(()=>{if(!$('gain')||++i>=20)clearInterval(t);if($('gain'))$('gain').textContent='+'+Math.ceil(i*gain/20)+' XP'},25)
  },380)

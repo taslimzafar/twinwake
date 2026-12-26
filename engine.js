@@ -1,6 +1,6 @@
 // State = sun, moon, collected lights, gate phase. Directions run clockwise.
 const D=[-5,1,5,-1], arrows='↑→↓←'
-function step(b,s,d){
+function step(b,s,d,trail){
  let [a,c,m,g]=s
  function walk(x,k){
   let y=x+D[k]
@@ -10,12 +10,14 @@ function step(b,s,d){
  let u=walk(a,d),v=walk(c,(d+2)%4)
  if(u===v||(u===c&&v===a)||(u===a&&v===c))return s
  for(let i=0;i<4;i++){
+  trail?.push([u,v])
   for(let x of [u,v]){
    let j=b.l.indexOf(x)
    if(j>=0)m|=1<<j
   }
   if(i===3)break
-  let h=b.wind[u],k=b.wind[v],r=h==null?u:walk(u,h),t=k==null?v:walk(v,k)
+  let pull=i===0&&(u===b.pull||v===b.pull)
+  let h=pull?g*2:b.wind[u],k=pull?g*2:b.wind[v],r=h==null?u:walk(u,h),t=k==null?v:walk(v,k)
   if(r===t||(r===v&&t===u)||(r===u&&t===v))break
   u=r;v=t
  }
@@ -23,13 +25,13 @@ function step(b,s,d){
 }
 function won(b,[a,c,m]){return a===b.end[0]&&c===b.end[1]&&m===(1<<b.l.length)-1}
 function solve(b,start=b.start){
- let q=[[start,'']],seen=new Set([String(start)])
+ let q=[[start,'']],seen=new Uint8Array(5000);seen[start[0]+25*start[1]+625*start[2]+2500*start[3]]=1
  for(let i=0;i<q.length;i++){
   let [s,p]=q[i]
   if(won(b,s))return p
   for(let d=0;d<4;d++){
-   let n=step(b,s,d),key=String(n)
-   if(!seen.has(key)){seen.add(key);q.push([n,p+d])}
+   let n=step(b,s,d),key=n[0]+25*n[1]+625*n[2]+2500*n[3]
+   if(!seen[key]){seen[key]=1;q.push([n,p+d])}
   }
  }
  return null
@@ -50,3 +52,4 @@ function generate(seed,level){
  }
 }
 if(typeof module!=='undefined')module.exports={step,solve,generate,won}
+
