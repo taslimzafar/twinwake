@@ -6,6 +6,8 @@ const today=()=>Math.floor(Date.now()/86400000),num=n=>String(n).padStart(2,'0')
 const next=()=>Math.min(120,Object.keys(P.best).length+1)
 const daily=d=>levels[24+(d*37%96)]
 const icons={
+expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+shrink:'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',
 speaker:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
 silent:'M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5',
 gear:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0M18 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
@@ -50,7 +52,44 @@ function menuView(){
  btn(icon('clock')+'Time Attack · 120s',"start('Time Attack')")+
  btn(icon('grid')+'Level map','mapView()')
 }
+const root=document.documentElement, expandButton=$('expand')
+const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement
+const mobileLayout=matchMedia('(max-width:760px), (pointer:coarse), (max-height:540px)')
+function screenButton(){
+ const full=!!fullElement()
+ expandButton.hidden=!full&&matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches
+ expandButton.title=full?'Exit fullscreen':'Enter fullscreen'
+ expandButton.setAttribute('aria-label',expandButton.title)
+ expandButton.innerHTML=icon(full?'shrink':'expand')
+}
+function screenHelp(){
+ show('Fullscreen','<p>This browser kept its toolbar visible. Open Twinwake directly in your browser, then choose <b>Add to Home Screen</b> or <b>Install app</b>. Launch it from the new icon.</p>')
+}
+async function toggleScreen(automatic=false){
+ try{
+  if(fullElement())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  else {
+   const request=root.requestFullscreen||root.webkitRequestFullscreen
+   if(!request)throw Error('Fullscreen unavailable')
+   if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'})
+   else await root.webkitRequestFullscreen()
+  }
+  }catch(error){
+  console.debug('Fullscreen unavailable',error.name,error.message)
+  if(!automatic&&body.classList.contains('active'))screenHelp()
+ }
+ screenButton()
+}
+document.addEventListener('fullscreenchange',screenButton)
+document.addEventListener('webkitfullscreenchange',screenButton)
+screenButton()
+function enterGame(){
+ if(body.classList.contains('active'))return
+ body.classList.add('active')
+ if(mobileLayout.matches&&!expandButton.hidden&&!fullElement())toggleScreen(true)
+}
 function home(){
+ if(fullElement())toggleScreen(true)
  panel.close();body.classList.remove('active');deadline=0
  start('Classic',undefined,true)
 }
@@ -68,7 +107,7 @@ function prepare(board,id){
 }
 async function start(m,n,preview=false){
  gameId++;panel.close();mode=m;locked=false;combo=peak=help=0;started=Date.now()
- if(!preview)body.classList.add('active')
+ if(!preview)enterGame()
  let resume=m==='Classic'&&!n?P.resume:null
  level=n||resume?.level||next();dateKey=today()
  if(m!=='Time Attack')deadline=0
@@ -118,7 +157,7 @@ function draw(fresh=false){
 }
 function move(d){
  if(locked||panel.open||d<0||deadline&&Date.now()>=deadline)return
- body.classList.add('active')
+ enterGame()
  let trail=[],n=step(b,s,d,trail)
  if(n===s){ping(118);board.animate([{translate:'0'},{translate:'4px'},{translate:'-4px'},{translate:'0'}],140);return}
  let dist=x=>guide?(guide[stateId(x)]?(guide[stateId(x)]>>2)-1:null):solve(b,x)?.length??null

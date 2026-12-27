@@ -1,5 +1,5 @@
-const key='twinwake-v4'
-const files=['./','index.html','sea.css?v=4','scene.js?v=4','music.js','game.js?v=4','routes.js?v=3','rank.js?v=3','levels.js?v=2','engine.js?v=2','app.webmanifest','icon.png','small.png']
+const key='twinwake-v5'
+const files=['./','index.html','sea.css?v=5','scene.js?v=4','music.js','game.js?v=5','routes.js?v=3','rank.js?v=3','levels.js?v=2','engine.js?v=2','app.webmanifest?v=5','icon.png','small.png']
 self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('twinwake-')&&k!==key).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))
 self.onfetch=e=>{
