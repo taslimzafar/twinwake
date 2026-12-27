@@ -65,7 +65,7 @@ Match the shortest route without hints for a perfect finish. Consecutive moves t
 
 ## Play offline
 
-Open [Twinwake](https://taslimzafar.github.io/twinwake/) online once and let the game load. Choose **Install** or **Add to Home Screen** in a supported browser. Progress stays in that browser.
+Open [Twinwake](https://taslimzafar.github.io/twinwake/) online once and let the game load. Tap **Install Game** on the home screen. Confirm the browser prompt or follow the steps shown for your device. Open Twinwake from its new icon to play offline and in fullscreen where supported. Progress is stored locally.
 
 ## Daily rankings
 

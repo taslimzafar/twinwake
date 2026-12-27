@@ -120,3 +120,20 @@ body{--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px)
  #menu .primary{grid-column:1/-1}
  body:not(.active) header{height:56px}
 }
+
+#menu #installGame{justify-content:center;gap:10px;color:var(--a);border-color:color-mix(in srgb,var(--a) 45%,transparent);min-height:48px;margin-bottom:0}
+#menu #installGame:after{content:none}
+.day #menu #installGame,.day #menu #installGame svg{color:var(--ink)}
+#installSteps{text-align:left;line-height:1.45;padding-left:24px}
+#installSteps li{padding-left:5px;margin:12px 0}
+#installSteps li::marker{font-weight:bold;color:var(--a)}
+@media(max-height:730px){
+ #menu button,#menu #installGame{min-height:44px;margin:6px 0;padding:8px 15px}
+ #menu .primary{height:60px;margin-bottom:8px}
+ #menu>p{margin:6px 0 14px}
+ #menu h1{font-size:min(16vw,60px);margin-bottom:8px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #menu #installGame{grid-column:1/-1}
+ #menu button,#menu #installGame,#menu .primary{margin:0;height:auto;padding:4px 12px}
+}

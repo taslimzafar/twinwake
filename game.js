@@ -6,6 +6,7 @@ const today=()=>Math.floor(Date.now()/86400000),num=n=>String(n).padStart(2,'0')
 const next=()=>Math.min(120,Object.keys(P.best).length+1)
 const daily=d=>levels[24+(d*37%96)]
 const icons={
+download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
 expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
 shrink:'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',
 speaker:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
@@ -50,7 +51,8 @@ function menuView(){
  btn(icon('calendar')+'Daily Challenge'+(P.day===today()?' ✓':''),"start('Daily')")+
  btn(icon('endless')+'Endless',"start('Endless')")+
  btn(icon('clock')+'Time Attack · 120s',"start('Time Attack')")+
- btn(icon('grid')+'Level map','mapView()')
+ btn(icon('grid')+'Level map','mapView()')+
+ (installed?'':'<button id="installGame" onclick="installGame()">'+icon('download')+'Install Game</button>')
 }
 const root=document.documentElement, expandButton=$('expand')
 const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement
